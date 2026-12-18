@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Naksha · House Plan Designer</title>
+  <meta name="description" content="Design house floor plans for Pakistani plots (marla / kanal) with rooms, doors, furniture, multiple floors and a PKR construction cost estimate." />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#sidebar">Skip to side panel</a>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">🏠</span>
+      <span class="brand-name">Naksha</span>
+    </div>
+    <label class="project-name">
+      <span class="sr-only">Plan name</span>
+      <input id="planName" type="text" maxlength="60" value="Untitled plan" />
+    </label>
+    <nav class="top-actions" aria-label="File actions">
+      <button class="btn" id="btnNew" title="New plan">➕ <span class="lbl">New</span></button>
+      <button class="btn" id="btnTemplates" title="Start from a template">📐 <span class="lbl">Templates</span></button>
+      <button class="btn" id="btnMyPlans" title="Saved plans">📂 <span class="lbl">My plans</span></button>
+      <button class="btn" id="btnSave" title="Save plan (Ctrl+S)">💾 <span class="lbl">Save</span></button>
+      <div class="menu-wrap">
+        <button class="btn" id="btnExport" aria-haspopup="true" aria-expanded="false" title="Export">⬇️ <span class="lbl">Export</span></button>
+        <div class="menu" id="exportMenu" role="menu" hidden>
+          <button role="menuitem" data-export="png">🖼️ PNG image</button>
+          <button role="menuitem" data-export="print">🖨️ Print / PDF sheet</button>
+          <button role="menuitem" data-export="json">🧾 Plan file (.json)</button>
+          <button role="menuitem" data-export="import">📥 Import plan file…</button>
+        </div>
+      </div>
+      <button class="btn icon" id="btnTheme" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+      <button class="btn icon" id="btnHelp" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">⌨️</button>
+    </nav>
+    <input type="file" id="importFile" accept=".json,application/json" hidden />
+  </header>
+
+  <main class="workspace">
+    <!-- ===== Tool rail ===== -->
+    <div class="toolbar" role="toolbar" aria-label="Drawing tools" id="toolbar">
+      <button class="tool active" data-tool="select" aria-pressed="true" title="Select / move (V)"><span aria-hidden="true">🖱️</span><small>Select</small></button>
+      <button class="tool" data-tool="pan" aria-pressed="false" title="Pan (H)"><span aria-hidden="true">✋</span><small>Pan</small></button>
+      <button class="tool" data-tool="room" aria-pressed="false" title="Draw room (R)"><span aria-hidden="true">⬛</span><small>Room</small></button>
+      <button class="tool" data-tool="wall" aria-pressed="false" title="Draw wall (W)"><span aria-hidden="true">🧱</span><small>Wall</small></button>
+      <button class="tool" data-tool="door" aria-pressed="false" title="Place door on a wall (D)"><span aria-hidden="true">🚪</span><small>Door</small></button>
+      <button class="tool" data-tool="window" aria-pressed="false" title="Place window on a wall (N)"><span aria-hidden="true">🪟</span><small>Window</small></button>
+      <button class="tool" data-tool="label" aria-pressed="false" title="Text label (T)"><span aria-hidden="true">🔤</span><small>Text</small></button>
+      <button class="tool" data-tool="dim" aria-pressed="false" title="Measure / dimension (M)"><span aria-hidden="true">📏</span><small>Measure</small></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button class="tool" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><span aria-hidden="true">↶</span><small>Undo</small></button>
+      <button class="tool" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"><span aria-hidden="true">↷</span><small>Redo</small></button>
+      <button class="tool sheet-toggle" id="btnSheet" aria-controls="sidebar" aria-expanded="false" title="Open side panel"><span aria-hidden="true">☰</span><small>Panel</small></button>
+    </div>
+
+    <!-- ===== Canvas ===== -->
+    <section class="stage" aria-label="Floor plan canvas">
+      <div class="floor-chips" id="floorChips" role="tablist" aria-label="Floors"></div>
+      <canvas id="board" tabindex="0" aria-label="Floor plan drawing. Use the side panel object list for keyboard editing."></canvas>
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <div class="zoom-ctrl" aria-label="Zoom">
+        <button class="btn icon" id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">−</button>
+        <button class="btn" id="zoomFit" title="Fit plot to screen (0)"><span id="zoomPct">100%</span></button>
+        <button class="btn icon" id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      </div>
+      <div class="statusbar" id="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ===== Side panel ===== -->
+    <aside class="sidebar" id="sidebar" aria-label="Side panel">
+      <button class="sheet-close" id="btnSheetClose" aria-label="Close side panel">▾ Close panel</button>
+      <div class="tabs" role="tablist" aria-label="Panels">
+        <button role="tab" class="tab active" id="tab-props" aria-controls="panel-props" aria-selected="true">Properties</button>
+        <button role="tab" class="tab" id="tab-lib" aria-controls="panel-lib" aria-selected="false" tabindex="-1">Furniture</button>
+        <button role="tab" class="tab" id="tab-objects" aria-controls="panel-objects" aria-selected="false" tabindex="-1">Floors</button>
+        <button role="tab" class="tab" id="tab-estimate" aria-controls="panel-estimate" aria-selected="false" tabindex="-1">Estimate</button>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-props" aria-labelledby="tab-props"></div>
+      <div class="panel" role="tabpanel" id="panel-lib" aria-labelledby="tab-lib" hidden>
+        <label class="field">
+          <span>Search furniture</span>
+          <input type="search" id="libSearch" placeholder="bed, car, charpai…" />
+        </label>
+        <p class="muted small">Click an item to drop it in the middle of the view, then drag it into place.</p>
+        <div class="lib-grid" id="libGrid"></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-objects" aria-labelledby="tab-objects" hidden></div>
+      <div class="panel" role="tabpanel" id="panel-estimate" aria-labelledby="tab-estimate" hidden></div>
+    </aside>
+  </main>
+
+  <!-- ===== Dialogs ===== -->
+  <dialog id="dlgNew" class="dialog" aria-labelledby="dlgNewTitle">
+    <form method="dialog" id="formNew">
+      <h2 id="dlgNewTitle">New plan</h2>
+      <p class="muted">Pick your plot size. Front of the plot (road side) is at the bottom.</p>
+      <div class="plot-presets" id="plotPresets"></div>
+      <div class="row2">
+        <label class="field"><span>Plot width (ft)</span><input type="number" id="newW" min="10" max="300" step="0.5" value="25" required /></label>
+        <label class="field"><span>Plot depth (ft)</span><input type="number" id="newH" min="10" max="300" step="0.5" value="45" required /></label>
+      </div>
+      <p class="muted small" id="newArea"></p>
+      <menu class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok" id="newOk">Create blank plan</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlgTemplates" class="dialog wide" aria-labelledby="dlgTplTitle">
+    <form method="dialog">
+      <h2 id="dlgTplTitle">Start from a template</h2>
+      <p class="muted">Ready-made layouts for common Pakistani plot sizes. Everything stays editable.</p>
+      <div class="tpl-grid" id="tplGrid"></div>
+      <menu class="dlg-actions"><button class="btn" value="cancel">Close</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlgPlans" class="dialog wide" aria-labelledby="dlgPlansTitle">
+    <form method="dialog">
+      <h2 id="dlgPlansTitle">My saved plans</h2>
+      <div id="plansList" class="plans-list"></div>
+      <menu class="dlg-actions"><button class="btn" value="cancel">Close</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlgHelp" class="dialog" aria-labelledby="dlgHelpTitle">
+    <form method="dialog">
+      <h2 id="dlgHelpTitle">Keyboard shortcuts</h2>
+      <table class="kbd-table">
+        <tbody>
+          <tr><td><kbd>V</kbd></td><td>Select / move</td></tr>
+          <tr><td><kbd>H</kbd> or hold <kbd>Space</kbd></td><td>Pan</td></tr>
+          <tr><td><kbd>R</kbd> <kbd>W</kbd> <kbd>D</kbd> <kbd>N</kbd></td><td>Room, wall, door, window</td></tr>
+          <tr><td><kbd>T</kbd> <kbd>M</kbd></td><td>Text label, measure</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>R</kbd></td><td>Rotate selected 90°</td></tr>
+          <tr><td><kbd>F</kbd></td><td>Flip door swing</td></tr>
+          <tr><td>Arrow keys</td><td>Nudge 0.5 ft (Shift = 5 ft)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
+          <tr><td><kbd>Delete</kbd></td><td>Delete selected</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / redo</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save plan</td></tr>
+          <tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>Zoom in, out, fit</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Cancel / deselect</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">Tip: hold <kbd>Alt</kbd> while dragging to turn off snapping.</p>
+      <menu class="dlg-actions"><button class="btn primary" value="ok">Got it</button></menu>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Print-only sheet, filled right before window.print() -->
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
