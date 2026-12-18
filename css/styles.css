@@ -121,7 +121,7 @@ button, input, select { font: inherit; color: inherit; }
 .toolbar {
   width: var(--rail-w); flex: none; display: flex; flex-direction: column; align-items: center;
   gap: 4px; padding: 8px 6px; background: var(--surface); border-right: 1px solid var(--border);
-  overflow-y: auto;
+  overflow-y: auto; overflow-x: hidden;
 }
 .tool {
   width: 60px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -156,10 +156,10 @@ button, input, select { font: inherit; color: inherit; }
 :root[data-theme="dark"] .chip[aria-selected="true"] { color: #062420; }
 
 .hint {
-  position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 10px; right: 10px; max-width: min(380px, 50%);
   background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
   padding: 5px 14px; font-size: 12.5px; box-shadow: var(--shadow); pointer-events: none;
-  max-width: calc(100% - 24px); text-align: center;
+  text-align: center; z-index: 4;
 }
 .hint:empty { display: none; }
 
@@ -310,7 +310,8 @@ kbd {
   }
   .tool { width: 54px; min-width: 54px; min-height: 48px; }
   .tool-sep { width: 1px; height: 36px; margin: 0 4px; }
-  .sheet-toggle { display: flex; }
+  .sheet-toggle { display: flex; order: -1; }
+  .hint { top: auto; bottom: 34px; left: 10px; right: auto; max-width: calc(100% - 150px); border-radius: 12px; }
   .sheet-close { display: block; flex: none; }
   .stage { order: 1; }
   .toolbar { position: relative; z-index: 40; }

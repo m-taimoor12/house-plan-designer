@@ -12,8 +12,8 @@ const THEMES = {
     plotLine: '#64748b', wall: '#273449', text: '#1e293b', sub: '#475569', accent: '#0f766e', dim: '#b45309', ghost: 'rgba(100,116,139,0.45)',
   },
   dark: {
-    bg: '#0f1514', plot: '#18211f', gridMinor: 'rgba(226,232,240,0.05)', gridMajor: 'rgba(226,232,240,0.11)',
-    plotLine: '#94a3b8', wall: '#d6dde6', text: '#1e293b', sub: '#475569', accent: '#2dd4bf', dim: '#fbbf24', ghost: 'rgba(148,163,184,0.45)',
+    bg: '#0f1514', plot: '#2b3936', gridMinor: 'rgba(226,232,240,0.05)', gridMajor: 'rgba(226,232,240,0.11)',
+    plotLine: '#94a3b8', wall: '#0b1220', text: '#1e293b', sub: '#475569', accent: '#2dd4bf', dim: '#fbbf24', ghost: 'rgba(148,163,184,0.45)',
   },
 };
 
@@ -101,7 +101,7 @@ export function renderPlan(ctx, o) {
   // --- doors & windows cut the walls
   const gapColor = o.print ? '#ffffff' : T.plot;
   for (const it of items) {
-    if (it.kind === 'door') drawDoor(ctx, it, px, gapColor, T);
+    if (it.kind === 'door') drawDoor(ctx, it, px, doorGapColor(it, rooms) || gapColor, T);
     else if (it.kind === 'window') drawWindow(ctx, it, px, gapColor, T);
   }
 
@@ -181,6 +181,18 @@ function localFrame(ctx, it) {
   ctx.rotate((it.rot * Math.PI) / 180);
 }
 
+/** Floor colour of the room a door opens into, so the cut wall blends in. */
+function doorGapColor(d, rooms) {
+  const a = (d.rot * Math.PI) / 180;
+  // local (0, -1) is the swing side; rotate into plan space
+  const px = d.x + Math.sin(a), py = d.y - Math.cos(a);
+  let best = null;
+  for (const r of rooms) {
+    if (px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h && (!best || r.w * r.h < best.w * best.h)) best = r;
+  }
+  return best ? ROOM_TYPES[best.type]?.fill : null;
+}
+
 function drawDoor(ctx, d, px, gap, T) {
   ctx.save();
   localFrame(ctx, d);
@@ -229,6 +241,14 @@ function drawRoomLabel(ctx, r, s, toS, T) {
   if (hPx > f * 4.8) lines.push([`${fmtNum(r.w * r.h)} sq ft`, `${f * 0.76}px system-ui, sans-serif`, T.sub]);
   const lh = f * 1.2;
   let y = cy - ((lines.length - 1) * lh) / 2;
+  // soft backdrop so the label stays readable over furniture
+  let maxW = 0;
+  for (const [txt, font] of lines) { ctx.font = font; maxW = Math.max(maxW, Math.min(ctx.measureText(txt).width, wPx - 6)); }
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.beginPath();
+  const bw = maxW + 10, bh = lines.length * lh + 4;
+  ctx.roundRect ? ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 5) : ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh);
+  ctx.fill();
   for (const [txt, font, color] of lines) {
     ctx.font = font; ctx.fillStyle = color;
     ctx.fillText(fitText(ctx, txt, wPx - 6), cx, y);
